@@ -57,7 +57,7 @@ p{
     padding: 10px;
     border: none;
     border-radius: 6px;
-    background: #2ecc71;
+    background: #03692e;
     color: white;
     font-weight: bold;
     cursor: pointer;
@@ -164,7 +164,7 @@ text-align: start;
     margin-bottom: 16px;
   }
 
-  /* INPUT AREA BECOMES CLEAN STACKED CARD */
+  
   .todo-input-grid {
     grid-template-columns: 1fr 1fr;
     gap: 12px;
@@ -179,7 +179,7 @@ text-align: start;
     padding: 12px;
   }
 
-  /* TASK ROW BECOMES CARD STYLE */
+  
   .todo-row {
     grid-template-columns: 1fr;
     gap: 6px;

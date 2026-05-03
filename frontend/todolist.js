@@ -31,12 +31,6 @@ function renderTodoList(){
            new Date(`${b.dueDate}T${b.startTime}`);
   });
 
- /* for (let i = 0; i < todoList.length; i++){
-    const task = todoList[i];
-
-    const todayTag = isToday(task.dueDate)
-      ? '<span class="today-task">TODAY</span>'
-      : "";*/
   for (let task of todoList){
 
   const todayTag = isToday(task.dueDate)

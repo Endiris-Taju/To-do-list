@@ -18,7 +18,6 @@ const pool = new Pool({
 
 
 
-//let todoList = []; // temporary (we will replace with DB later)
 
 // GET all tasks
 app.get("/todos", async (req, res) => {
@@ -90,7 +89,7 @@ app.listen(3000, () => {
   console.log("Server running on http://localhost:3000");
 });
 
-// 👇 ADD THIS HERE
+
 app.put("/todos/:id", async (req, res) => {
   const { name, dueDate, startTime, endTime } = req.body;
   const id = req.params.id;
