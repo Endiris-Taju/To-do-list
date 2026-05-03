@@ -1,20 +1,12 @@
 
-let todoList;
+let todoList = [];
 
-try {
-  todoList = JSON.parse(localStorage.getItem('todoList')) || [];
-} catch {
-  todoList = [];
+async function loadTodos(){
+  const res = await fetch("http://localhost:3000/todos");
+  todoList = await res.json();
+  renderTodoList();
 }
-
-if (todoList.length === 0) {
-todoList = [
-  { name:'make dinner', dueDate:'2024-11-30', startTime:'17:00', endTime:'18:00' },
-  { name:'wash dishes', dueDate:'2024-11-30', startTime:'19:00', endTime:'19:30' }
-];
-}
-
-renderTodoList();
+loadTodos();
 
 function formatTime(time24) {
   if (!time24) return "";   // prevents crash
@@ -34,53 +26,64 @@ function formatDate(dateStr) {
 function renderTodoList(){
   let todoListHTML = '';
 
- todoList.sort((a,b)=>{
- const dateA = new Date(`${a.dueDate}T${a.startTime}`);
-const dateB = new Date(`${b.dueDate}T${b.startTime}`);
+  todoList.sort((a,b)=>{
+    return new Date(`${a.dueDate}T${a.startTime}`) -
+           new Date(`${b.dueDate}T${b.startTime}`);
+  });
+
+ /* for (let i = 0; i < todoList.length; i++){
+    const task = todoList[i];
+
+    const todayTag = isToday(task.dueDate)
+      ? '<span class="today-task">TODAY</span>'
+      : "";*/
+  for (let task of todoList){
+
+  const todayTag = isToday(task.dueDate)
+    ? '<span class="today-task">TODAY</span>'
+    : "";
+    todoListHTML += `
+      <div class="todo-row">
+
+        <div class="task-name">
+          <b>${task.name}</b> ${todayTag}
+        </div>
+
+        <div class="task-date">
+          ${formatDate(task.dueDate)}
+        </div>
+
+        <div class="start-time">
+          ${formatTime(task.startTime)}
+        </div>
+
+        <div class="end-time">
+          ${formatTime(task.endTime)}
+        </div>
+
+        <button class="delete-button" data-id="${task.id}">
+          Delete
+        </button>
+
+      </div>
+      <hr>
+    `;
+  }
+  document.querySelector('.js-todo-list').innerHTML = todoListHTML;
+}
+
+document.querySelector('.js-todo-list').addEventListener('click', async (e) => {
+  if (e.target.classList.contains('delete-button')) {
+    const id = e.target.dataset.id;
+
+    await fetch(`http://localhost:3000/todos/${id}`, {
+      method: "DELETE"
+    });
+
+    loadTodos();
+  }
 });
 
-  for (let i = 0; i < todoList.length; i++){
-    const { name, dueDate, startTime, endTime } = todoList[i];
-
-  const todayTag = isToday(dueDate) ? '<span class="today-task">TODAY</span>' : "";
-
-todoListHTML += `
-  <div class="todo-row">
-
-    <div class="task-name">
-      <b>${name}</b> ${todayTag}
-    </div>
-
-    <div class="task-date">
-      ${formatDate(dueDate)}
-    </div>
-
-    <div class="start-time">
-      ${formatTime(startTime)}
-    </div>
-
-    <div class="end-time">
-      ${formatTime(endTime)}
-    </div>
-
-    <button class="delete-button" data-index="${i}">Delete</button>
-
-  </div>
-  <hr>
-`;
-  }
-
-  document.querySelector('.js-todo-list').innerHTML = todoListHTML;
-
-  document.querySelectorAll('.delete-button').forEach(button => {
-    button.addEventListener('click', () => {
-      const index = button.dataset.index;
-      todoList.splice(index, 1);
-      saveToStorage();
-      renderTodoList();
-    });
-  });
-}
    document.querySelector('.js-add-button').addEventListener('click',()=>{
     addTodo();
    }) 
@@ -106,7 +109,7 @@ function hasTimeConflict(newTask){
   return false;
 }
 
-function addTodo(){
+async function addTodo(){
   const nameInput = document.querySelector('.js-name-input');
   const dateInput = document.querySelector('.js-due-date-input');
   const startInput = document.querySelector('.js-start-time-input');
@@ -122,47 +125,33 @@ function addTodo(){
     return;
   }
 
-  if (startTime >= endTime) {
+  if (timeToMinutes(startTime) >= timeToMinutes(endTime)) {
     alert("End time must be after start time");
     return;
   }
 
-  const newTask = { name, dueDate, startTime, endTime };
-
-  
+ const newTask = {
+    name,
+    dueDate,
+    startTime,
+    endTime
+  };
   if (hasTimeConflict(newTask)) {
-    alert("Time overlaps with another task on this day ❌");
-    return;
-  }
+  alert("Time overlaps with another task ❌");
+  return;
+ }
+  await fetch("http://localhost:3000/todos", {
+    method: "POST",
+    headers: { "Content-Type": "application/json" },
+    body: JSON.stringify(newTask)
+  });
 
-  todoList.push(newTask);
-
+  loadTodos();
   nameInput.value = '';
   dateInput.value = '';
   startInput.value = '';
   endInput.value = '';
-
-  saveToStorage();
-  renderTodoList();
 }
-function saveToStorage(){
-    localStorage.setItem('todoList', JSON.stringify(todoList));
-}
-function scheduleMidnightRefresh(){
-  const now = new Date();
-  const tomorrow = new Date();
-  tomorrow.setDate(now.getDate() + 1);
-  tomorrow.setHours(0,0,0,0);
-
-  const timeUntilMidnight = tomorrow - now;
-
-  setTimeout(() => {
-    renderTodoList();
-    scheduleMidnightRefresh(); // keep it repeating daily
-  }, timeUntilMidnight);
-}
-
- scheduleMidnightRefresh();
 
 function isToday(dateStr){
   const today = new Date();
@@ -172,3 +161,4 @@ function isToday(dateStr){
 
   return localDate === dateStr;
 }
+setInterval(loadTodos, 60000);
